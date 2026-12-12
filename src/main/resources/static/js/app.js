@@ -79,7 +79,6 @@ function getFileTypeMeta(filename) {
   const ext = filename.split(".").pop()?.toLowerCase() || "";
   if (ext === "pdf") return { label: "PDF", className: "badge-pdf" };
   if (ext === "docx") return { label: "DOCX", className: "badge-docx" };
-  if (ext === "pptx") return { label: "PPTX", className: "badge-pptx" };
   return { label: "DOC", className: "badge-default" };
 }
 
@@ -126,7 +125,7 @@ function renderStatus() {
   el.sendLabel.textContent = state.isAsking ? "Asking" : "Ask";
   el.questionInput.placeholder = state.isReady
     ? "Ask anything about your uploaded documents..."
-    : "Upload PDF, DOCX, or PPTX files in the sidebar to start...";
+    : "Upload PDF or DOCX files in the sidebar to start...";
 
   el.clearDocsBtn.disabled = state.isIndexing || state.isAsking;
   el.clearChatBtn.hidden = state.conversation.length === 0;

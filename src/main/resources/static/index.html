@@ -30,7 +30,7 @@
         <div class="sidebar-block">
           <div class="block-header">
             <h2>Knowledge Base</h2>
-            <span class="format-pills">PDF &bull; DOCX &bull; PPTX</span>
+            <span class="format-pills">PDF &bull; DOCX</span>
           </div>
 
           <div
@@ -38,12 +38,12 @@
             class="dropzone"
             role="button"
             tabindex="0"
-            aria-label="Upload PDF, DOCX, or PPTX documents"
+            aria-label="Upload PDF or DOCX documents"
           >
             <input
               id="file-input"
               type="file"
-              accept=".pdf,.docx,.pptx"
+              accept=".pdf,.docx"
               multiple
               class="file-input-hidden"
             />
@@ -58,7 +58,7 @@
               Drop files or click to browse
             </div>
             <div class="dropzone-subtitle">
-              Multi-file upload with page, slide &amp; paragraph citations
+              Multi-file upload with page &amp; paragraph citations
             </div>
           </div>
         </div>
@@ -126,8 +126,8 @@
               </div>
               <h2>Chat directly with your documents</h2>
               <p>
-                Upload PDFs, Word documents, or PowerPoint decks from the sidebar.
-                InquiroAI indexes every page, paragraph, table row, and slide locally
+                Upload PDFs or Word documents from the sidebar.
+                InquiroAI indexes every page, paragraph, and table row locally
                 in Java and generates answers strictly grounded in your files via Groq.
               </p>
             </div>
@@ -136,7 +136,7 @@
               <div class="pipeline-card">
                 <span class="step-num">01</span>
                 <h3>Upload Formats</h3>
-                <p>PDF pages, DOCX paragraphs &amp; tables, and PPTX slides extracted with exact locations.</p>
+                <p>PDF pages and DOCX paragraphs &amp; tables extracted with exact locations.</p>
               </div>
               <div class="pipeline-card">
                 <span class="step-num">02</span>
@@ -181,7 +181,7 @@
             <input
               id="question-input"
               type="text"
-              placeholder="Upload PDF, DOCX, or PPTX files in the sidebar to start..."
+              placeholder="Upload PDF or DOCX files in the sidebar to start..."
               autocomplete="off"
               disabled
             />

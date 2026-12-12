@@ -1,4 +1,13 @@
-async function parseJsonResponse(response) {
+async function requestJson(url, options) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new Error(
+      "Cannot reach the InquiroAI server. Make sure Spring Boot is running and refresh the page."
+    );
+  }
+
   let data = null;
   try {
     data = await response.json();
@@ -15,8 +24,7 @@ async function parseJsonResponse(response) {
 }
 
 export async function fetchHealth() {
-  const response = await fetch("/api/health");
-  return parseJsonResponse(response);
+  return requestJson("/api/health");
 }
 
 export async function uploadDocuments(files, sessionId) {
@@ -28,20 +36,18 @@ export async function uploadDocuments(files, sessionId) {
     formData.append("session_id", sessionId);
   }
 
-  const response = await fetch("/api/upload", {
+  return requestJson("/api/upload", {
     method: "POST",
     body: formData,
   });
-  return parseJsonResponse(response);
 }
 
 export async function askQuestion(sessionId, question) {
-  const response = await fetch("/api/ask", {
+  return requestJson("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ session_id: sessionId, question }),
   });
-  return parseJsonResponse(response);
 }
 
 export async function clearSession(sessionId) {

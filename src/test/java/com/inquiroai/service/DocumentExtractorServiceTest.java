@@ -12,11 +12,6 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
-import org.apache.poi.xslf.usermodel.XMLSlideShow;
-import org.apache.poi.xslf.usermodel.XSLFSlide;
-import org.apache.poi.xslf.usermodel.XSLFTable;
-import org.apache.poi.xslf.usermodel.XSLFTableRow;
-import org.apache.poi.xslf.usermodel.XSLFTextBox;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
@@ -27,35 +22,36 @@ class DocumentExtractorServiceTest {
     private final DocumentExtractorService extractor = new DocumentExtractorService();
 
     @Test
-    void extractsPdfPagesDocxParagraphsAndTablesAndPptxSlides() throws Exception {
+    void extractsPdfPagesAndDocxParagraphsAndTables() throws Exception {
         byte[] pdfBytes = createSamplePdf("Page one NIST framework", "Page two recovery plan");
         byte[] docxBytes = createSampleDocx("Executive overview paragraph", "Metric", "99.9%");
-        byte[] pptxBytes = createSamplePptx("Slide one quarterly roadmap");
 
         List<DocumentUnit> units = extractor.extractTextFromFiles(List.of(
                 new UploadedFileData("folder/sample.pdf", pdfBytes),
-                new UploadedFileData("report.docx", docxBytes),
-                new UploadedFileData("deck.pptx", pptxBytes)
+                new UploadedFileData("report.docx", docxBytes)
         ));
 
         assertThat(units).extracting(DocumentUnit::file)
-                .containsExactly("sample.pdf", "sample.pdf", "report.docx", "report.docx", "deck.pptx");
+                .containsExactly("sample.pdf", "sample.pdf", "report.docx", "report.docx");
         assertThat(units).extracting(DocumentUnit::source)
-                .containsExactly("page 1", "page 2", "paragraph 1", "table 1, row 1", "slide 1");
+                .containsExactly("page 1", "page 2", "paragraph 1", "table 1, row 1");
         assertThat(units.get(0).text()).contains("NIST framework");
         assertThat(units.get(1).text()).contains("recovery plan");
         assertThat(units.get(2).text()).isEqualTo("Executive overview paragraph");
         assertThat(units.get(3).text()).isEqualTo("Metric | 99.9%");
-        assertThat(units.get(4).text()).contains("quarterly roadmap");
-        assertThat(units.get(4).text()).contains("Target | Q4");
     }
 
     @Test
-    void rejectsUnsupportedExtensions() {
+    void rejectsUnsupportedExtensionsIncludingPptxAndTxt() {
         assertThatThrownBy(() -> extractor.extractTextFromFiles(
                 List.of(new UploadedFileData("notes.txt", "plain text".getBytes()))
         )).isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Unsupported file type");
+                .hasMessageContaining("Upload PDF or DOCX files.");
+
+        assertThatThrownBy(() -> extractor.extractTextFromFiles(
+                List.of(new UploadedFileData("deck.pptx", new byte[]{1, 2, 3}))
+        )).isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Upload PDF or DOCX files.");
     }
 
     static byte[] createSamplePdf(String... pages) throws Exception {
@@ -85,20 +81,6 @@ class DocumentExtractorServiceTest {
             table.getRow(0).getCell(0).setText(cell1);
             table.getRow(0).getCell(1).setText(cell2);
             doc.write(out);
-            return out.toByteArray();
-        }
-    }
-
-    static byte[] createSamplePptx(String slideText) throws Exception {
-        try (XMLSlideShow ppt = new XMLSlideShow(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            XSLFSlide slide = ppt.createSlide();
-            XSLFTextBox box = slide.createTextBox();
-            box.setText(slideText);
-            XSLFTable table = slide.createTable();
-            XSLFTableRow row = table.addRow();
-            row.addCell().setText("Target");
-            row.addCell().setText("Q4");
-            ppt.write(out);
             return out.toByteArray();
         }
     }

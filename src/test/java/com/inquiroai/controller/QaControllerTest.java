@@ -1,6 +1,7 @@
 package com.inquiroai.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -56,6 +57,9 @@ class QaControllerTest {
         mockMvc.perform(get("/index.html"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("InquiroAI")))
+                .andExpect(content().string(containsString("PDF")))
+                .andExpect(content().string(containsString("DOCX")))
+                .andExpect(content().string(not(containsString("PPTX"))))
                 .andExpect(content().string(containsString("/js/app.js")));
 
         mockMvc.perform(get("/css/styles.css"))
@@ -147,7 +151,18 @@ class QaControllerTest {
 
         mockMvc.perform(multipart("/api/upload").file(txtFile))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value(containsString("Unsupported file type")));
+                .andExpect(jsonPath("$.detail").value(containsString("Upload PDF or DOCX files.")));
+
+        MockMultipartFile pptxFile = new MockMultipartFile(
+                "files",
+                "slides.pptx",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                new byte[]{1, 2, 3}
+        );
+
+        mockMvc.perform(multipart("/api/upload").file(pptxFile))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("Upload PDF or DOCX files.")));
 
         mockMvc.perform(multipart("/api/upload"))
                 .andExpect(status().isBadRequest())

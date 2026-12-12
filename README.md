@@ -4,18 +4,18 @@ InquiroAI is a grounded document question-answering (RAG) web application built 
 
 ## Features
 
-- Upload `.pdf`, `.docx`, and `.pptx` files in a pure HTML, CSS, and vanilla JavaScript web interface (single or multi-file drag-and-drop).
-- Extract selectable PDF page text (Apache PDFBox), Word paragraphs and tables (Apache POI), and PowerPoint slide text and tables (Apache POI).
+- Upload `.pdf` and `.docx` files in a pure HTML, CSS, and vanilla JavaScript web interface (single or multi-file drag-and-drop).
+- Extract selectable PDF page text (Apache PDFBox) and Word paragraphs and tables (Apache POI).
 - Compute local 384-dimensional `all-MiniLM-L6-v2` embeddings in-process using Microsoft ONNX Runtime and a pure-Java BERT WordPiece tokenizer (`BertWordPieceTokenizer`), and index them in an isolated per-session in-memory cosine vector store.
 - Generate grounded answers from retrieved document context using the Groq Chat Completions API (`openai/gpt-oss-120b` by default).
-- Display deduplicated source citations (`file · page/slide/paragraph`) and inspectable retrieved chunks with cosine similarity match percentages.
+- Display deduplicated source citations (`file · page/paragraph`) and inspectable retrieved chunks with cosine similarity match percentages.
 - Instruct the model to reply with `"I could not find this in the documents."` when the uploaded documents do not contain the answer.
 
 ## How It Works
 
 1. The HTML/CSS/JS frontend uploads documents to the Spring Boot backend (`POST /api/upload`).
-2. `DocumentExtractorService` extracts text while retaining each unit's filename and location (`page N`, `paragraph N`, `table M, row R`, or `slide N`).
-3. `DocumentChunker` splits text into overlapping 700-character chunks (100-character overlap) without crossing page, slide, paragraph, or table-row boundaries.
+2. `DocumentExtractorService` extracts text while retaining each unit's filename and location (`page N`, `paragraph N`, or `table M, row R`).
+3. `DocumentChunker` splits text into overlapping 700-character chunks (100-character overlap) without crossing page, paragraph, or table-row boundaries.
 4. `MiniLmEmbeddingService` generates L2-normalized local embeddings in Java, and `InMemoryVectorStore` indexes them for the active session.
 5. When a question is submitted (`POST /api/ask`), `QaEngineService` embeds the question, retrieves the top 4 closest chunks by cosine distance, and sends the grounded prompt to Groq (`GroqClientService`).
 6. The answer, source citations, and expandable retrieved chunks are displayed in the chat UI.
@@ -54,7 +54,7 @@ mvn clean package
 java -jar target/inquiroai-1.0.0.jar
 ```
 
-Open `http://localhost:8080` in your browser and upload PDF, DOCX, or PPTX documents from the sidebar.
+Open `http://localhost:8080` in your browser and upload PDF or DOCX documents from the sidebar.
 
 > **Note:** On Windows with Application Control / Smart App Control enabled, `InquiroAI` avoids unsigned third-party native tokenizer DLLs by running WordPiece tokenization in pure Java alongside Microsoft-signed ONNX Runtime (`com.microsoft.onnxruntime:onnxruntime`).
 
@@ -96,7 +96,7 @@ Settings in `src/main/resources/application.properties` can be overridden via `.
 - Answer generation uses the Groq Chat Completions API with a 45-second timeout and requires internet access plus a valid `GROQ_API_KEY`.
 - Scanned PDFs without selectable text are not OCR-processed.
 - Default upload limits are 50 MB per file and 200 MB per request.
-- Always verify cited answers against the original documents (`page`, `slide`, `paragraph`, or `table, row`).
+- Always verify cited answers against the original documents (`page`, `paragraph`, or `table, row`).
 
 ## Project Files
 
@@ -109,6 +109,6 @@ Settings in `src/main/resources/application.properties` can be overridden via `.
 | `src/main/java/com/inquiroai/config/` | `InquiroProperties` and `DotenvEnvironmentPostProcessor` (`.env` loader) |
 | `src/main/java/com/inquiroai/controller/` | `QaController` REST endpoints and `ApiExceptionHandler` JSON error mapping |
 | `src/main/java/com/inquiroai/dto/` | Request and response records |
-| `src/main/java/com/inquiroai/service/` | PDF/DOCX/PPTX extraction, boundary-preserving chunking, pure-Java WordPiece tokenizer, ONNX MiniLM embeddings, cosine vector store, Groq HTTP client, and session/Q&A orchestration |
+| `src/main/java/com/inquiroai/service/` | PDF/DOCX extraction, boundary-preserving chunking, pure-Java WordPiece tokenizer, ONNX MiniLM embeddings, cosine vector store, Groq HTTP client, and session/Q&A orchestration |
 | `src/main/resources/static/` | Pure HTML (`index.html`), CSS (`css/styles.css`), and vanilla JS (`js/api.js`, `js/app.js`) frontend |
 | `src/test/java/com/inquiroai/` | JUnit 5 unit tests and Spring Boot `MockMvc` integration tests |

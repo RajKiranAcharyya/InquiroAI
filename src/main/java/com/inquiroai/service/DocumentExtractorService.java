@@ -8,18 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
-import org.apache.poi.xslf.usermodel.XMLSlideShow;
-import org.apache.poi.xslf.usermodel.XSLFGroupShape;
-import org.apache.poi.xslf.usermodel.XSLFShape;
-import org.apache.poi.xslf.usermodel.XSLFSlide;
-import org.apache.poi.xslf.usermodel.XSLFTable;
-import org.apache.poi.xslf.usermodel.XSLFTableCell;
-import org.apache.poi.xslf.usermodel.XSLFTableRow;
-import org.apache.poi.xslf.usermodel.XSLFTextShape;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
@@ -27,12 +18,12 @@ import org.apache.poi.xwpf.usermodel.XWPFTableRow;
 import org.springframework.stereotype.Service;
 
 /**
- * Extracts text units with provenance metadata from PDF, DOCX, and PPTX documents.
+ * Extracts text units with provenance metadata from PDF and DOCX documents.
  */
 @Service
 public class DocumentExtractorService {
 
-    private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".pdf", ".docx", ".pptx");
+    private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".pdf", ".docx");
 
     public record UploadedFileData(String name, byte[] bytes) {
     }
@@ -52,7 +43,7 @@ public class DocumentExtractorService {
         String extension = dotIndex >= 0 ? lower.substring(dotIndex) : "";
         if (!SUPPORTED_EXTENSIONS.contains(extension)) {
             throw new BadRequestException(
-                    "Unsupported file type for '" + filename + "'. Upload PDF, DOCX, or PPTX files."
+                    "Unsupported file type for '" + filename + "'. Upload PDF or DOCX files."
             );
         }
     }
@@ -68,8 +59,6 @@ public class DocumentExtractorService {
                     units.addAll(extractFromPdf(filename, file.bytes()));
                 } else if (lower.endsWith(".docx")) {
                     units.addAll(extractFromDocx(filename, file.bytes()));
-                } else if (lower.endsWith(".pptx")) {
-                    units.addAll(extractFromPptx(filename, file.bytes()));
                 }
             } catch (BadRequestException ex) {
                 throw ex;
@@ -131,49 +120,6 @@ public class DocumentExtractorService {
             }
         }
         return units;
-    }
-
-    private List<DocumentUnit> extractFromPptx(String filename, byte[] bytes) throws IOException {
-        List<DocumentUnit> units = new ArrayList<>();
-        try (XMLSlideShow presentation = new XMLSlideShow(new ByteArrayInputStream(bytes))) {
-            int slideNumber = 0;
-            for (XSLFSlide slide : presentation.getSlides()) {
-                slideNumber++;
-                List<String> slideTexts = new ArrayList<>();
-                collectShapeTexts(slide.getShapes(), slideTexts);
-                if (!slideTexts.isEmpty()) {
-                    units.add(new DocumentUnit(
-                            filename,
-                            "slide " + slideNumber,
-                            String.join("\n", slideTexts)
-                    ));
-                }
-            }
-        }
-        return units;
-    }
-
-    private void collectShapeTexts(List<XSLFShape> shapes, List<String> collector) {
-        for (XSLFShape shape : shapes) {
-            if (shape instanceof XSLFTextShape textShape) {
-                String text = normalizeText(textShape.getText());
-                if (!text.isEmpty()) {
-                    collector.add(text);
-                }
-            } else if (shape instanceof XSLFTable table) {
-                for (XSLFTableRow row : table.getRows()) {
-                    List<String> cellTexts = row.getCells().stream()
-                            .map(XSLFTableCell::getText)
-                            .map(DocumentExtractorService::normalizeText)
-                            .toList();
-                    if (cellTexts.stream().anyMatch(text -> !text.isEmpty())) {
-                        collector.add(cellTexts.stream().collect(Collectors.joining(" | ")).trim());
-                    }
-                }
-            } else if (shape instanceof XSLFGroupShape group) {
-                collectShapeTexts(group.getShapes(), collector);
-            }
-        }
     }
 
     private static String normalizeText(String raw) {
